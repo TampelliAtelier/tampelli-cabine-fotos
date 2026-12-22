@@ -1,189 +1,124 @@
-
 const http = require("http");
 const { randomUUID } = require("crypto");
 
 const PORT = process.env.PORT || 10000;
 const TOKEN = process.env.MP_ACCESS_TOKEN;
-const SITE = "https://tampelliatelier.github.io/tampelli-cabine-fotos";
+const SITE = process.env.SITE_URL || "https://tampelliatelier.github.io";
+const PRICE = 4.90;
 
-const VALOR = 4.90;
+if (!TOKEN) {
+  console.error("ERRO: configure a variável MP_ACCESS_TOKEN no serviço de hospedagem.");
+  process.exit(1);
+}
+
+function send(res, status, data) {
+  res.writeHead(status, {
+    "Content-Type": "application/json; charset=utf-8",
+    "Access-Control-Allow-Origin": SITE,
+    "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+    "Access-Control-Allow-Headers": "Content-Type"
+  });
+  res.end(JSON.stringify(data));
+}
+
+function readBody(req) {
+  return new Promise((resolve, reject) => {
+    let body = "";
+    req.on("data", chunk => {
+      body += chunk;
+      if (body.length > 100000) {
+        reject(new Error("Requisição muito grande"));
+        req.destroy();
+      }
+    });
+    req.on("end", () => {
+      try { resolve(JSON.parse(body || "{}")); }
+      catch { reject(new Error("JSON inválido")); }
+    });
+    req.on("error", reject);
+  });
+}
+
+async function mercadoPago(path, options = {}) {
+  const response = await fetch(`https://api.mercadopago.com${path}`, {
+    ...options,
+    headers: {
+      "Authorization": `Bearer ${TOKEN}`,
+      "Content-Type": "application/json",
+      ...(options.headers || {})
+    }
+  });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    console.error("Mercado Pago:", response.status, data);
+    throw new Error(data.message || data.error || "Falha ao consultar o Mercado Pago.");
+  }
+  return data;
+}
 
 const server = http.createServer(async (req, res) => {
-  res.setHeader(
-    "Access-Control-Allow-Origin",
-    SITE
-  );
+  if (req.method === "OPTIONS") return send(res, 204, {});
+  const url = new URL(req.url, `http://${req.headers.host}`);
 
-  res.setHeader(
-    "Access-Control-Allow-Methods",
-    "GET, POST, OPTIONS"
-  );
+  try {
+    if (req.method === "GET" && url.pathname === "/") {
+      return send(res, 200, { status: "online", service: "Tampelli Atelier Pix" });
+    }
 
-  res.setHeader(
-    "Access-Control-Allow-Headers",
-    "Content-Type"
-  );
-
-  if (req.method === "OPTIONS") {
-    res.writeHead(204);
-    return res.end();
-  }
-
-  const json = (status, data) => {
-    res.writeHead(status, {
-      "Content-Type": "application/json"
-    });
-    res.end(JSON.stringify(data));
-  };
-
-  if (req.url === "/") {
-    return json(200, {
-      mensagem: "Servidor Tampelli Atelier online!"
-    });
-  }
-
-  if (!TOKEN) {
-    return json(500, {
-      erro: "Pagamento não configurado."
-    });
-  }
-
-  // CRIAR PAGAMENTO
-  if (
-    req.method === "POST" &&
-    req.url === "/api/criar-pagamento"
-  ) {
-    try {
-      const orderId = randomUUID();
-
-      const preferencia = {
-        items: [{
-          id: "tirinha-tampelli",
-          title: "Tirinha de Fotos - Tampelli Atelier",
-          quantity: 1,
-          currency_id: "BRL",
-          unit_price: VALOR
-        }],
-
-        external_reference: orderId,
-
-        back_urls: {
-          success: SITE,
-          pending: SITE,
-          failure: SITE
-        },
-
-        payment_methods: {
-          default_payment_method_id: "pix"
-        }
-      };
-
-      if (process.env.WEBHOOK_URL) {
-        preferencia.notification_url =
-          process.env.WEBHOOK_URL;
+    if (req.method === "POST" && url.pathname === "/api/pix") {
+      const body = await readBody(req);
+      const email = String(body.email || "").trim().toLowerCase();
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        return send(res, 400, { error: "Informe um e-mail válido." });
       }
 
-      const resposta = await fetch(
-        "https://api.mercadopago.com/checkout/preferences",
-        {
-          method: "POST",
-          headers: {
-            Authorization: `Bearer ${TOKEN}`,
-            "Content-Type": "application/json"
-          },
-          body: JSON.stringify(preferencia)
-        }
-      );
-
-      const pagamento = await resposta.json();
-
-      if (!resposta.ok) {
-        console.error(
-          "Erro Mercado Pago:",
-          pagamento
-        );
-
-        return json(400, {
-          erro: "Não foi possível criar o pagamento.",
-          detalhe: pagamento.message || pagamento.error
-        });
-      }
-
-      return json(200, {
-        orderId,
-        pagamento: pagamento.init_point
+      const payment = await mercadoPago("/v1/payments", {
+        method: "POST",
+        headers: { "X-Idempotency-Key": randomUUID() },
+        body: JSON.stringify({
+          transaction_amount: PRICE,
+          description: "Tirinha de fotos - Tampelli Atelier",
+          payment_method_id: "pix",
+          payer: { email },
+          external_reference: `TA-${randomUUID()}`,
+          statement_descriptor: "TAMPELLI ATELIER"
+        })
       });
 
-    } catch (erro) {
-      console.error(erro);
+      const transaction = payment.point_of_interaction?.transaction_data;
+      if (!payment.id || !transaction?.qr_code || !transaction?.qr_code_base64) {
+        console.error("Resposta Pix incompleta:", payment);
+        return send(res, 502, { error: "O Mercado Pago não retornou o QR Code. Tente novamente." });
+      }
 
-      return json(500, {
-        erro: "Erro ao criar pagamento."
+      return send(res, 200, {
+        paymentId: payment.id,
+        qrCode: transaction.qr_code,
+        qrCodeBase64: transaction.qr_code_base64
       });
     }
-  }
 
-  // VERIFICAR PAGAMENTO
-  if (
-    req.method === "GET" &&
-    req.url.startsWith("/api/status/")
-  ) {
-    try {
-      const orderId = decodeURIComponent(
-        req.url.split("/").pop()
-      );
+    const match = url.pathname.match(/^\/api\/pagamento\/(\d+)$/);
+    if (req.method === "GET" && match) {
+      const payment = await mercadoPago(`/v1/payments/${match[1]}`);
+      const validOrder =
+        payment.external_reference &&
+        payment.external_reference.startsWith("TA-") &&
+        Number(payment.transaction_amount) === PRICE;
 
-      if (!/^[0-9a-f-]{36}$/i.test(orderId)) {
-        return json(400, {
-          erro: "Pedido inválido."
-        });
-      }
-
-      const resposta = await fetch(
-        "https://api.mercadopago.com/v1/payments/search?external_reference=" +
-        encodeURIComponent(orderId),
-        {
-          headers: {
-            Authorization: `Bearer ${TOKEN}`
-          }
-        }
-      );
-
-      const dados = await resposta.json();
-
-      if (!resposta.ok) {
-        return json(502, {
-          erro: "Não foi possível verificar o pagamento."
-        });
-      }
-
-      const aprovado = (dados.results || []).some(p =>
-        p.external_reference === orderId &&
-        p.status === "approved" &&
-        Math.round(Number(p.transaction_amount) * 100) ===
-        Math.round(VALOR * 100)
-      );
-
-      return json(200, {
-        aprovado
-      });
-
-    } catch (erro) {
-      console.error(erro);
-
-      return json(500, {
-        erro: "Erro ao consultar pagamento."
+      return send(res, 200, {
+        approved: Boolean(validOrder && payment.status === "approved"),
+        status: payment.status
       });
     }
-  }
 
-  return json(404, {
-    erro: "Página não encontrada."
-  });
+    return send(res, 404, { error: "Rota não encontrada." });
+  } catch (error) {
+    console.error(error);
+    return send(res, 500, { error: error.message || "Erro interno." });
+  }
 });
 
-server.listen(PORT, "0.0.0.0", () => {
-  console.log(
-    "Servidor Tampelli Atelier iniciado!"
-  );
+server.listen(PORT, () => {
+  console.log(`Tampelli Atelier Pix rodando na porta ${PORT}`);
 });
