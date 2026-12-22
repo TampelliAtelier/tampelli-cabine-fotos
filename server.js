@@ -7,7 +7,10 @@ const TOKEN = process.env.MP_ACCESS_TOKEN;
 const SITE = "https://tampelliatelier.github.io/tampelli-cabine-fotos";
 
 const server = http.createServer(async (req, res) => {
-  res.setHeader("Access-Control-Allow-Origin", SITE);
+res.setHeader(
+  "Access-Control-Allow-Origin",
+  "https://tampelliatelier.github.io"
+);
   res.setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
   res.setHeader("Access-Control-Allow-Headers", "Content-Type");
 
