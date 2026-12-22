@@ -1,106 +1,229 @@
+
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Tampelli Atelier | Cabine de Fotos</title>
+
 <style>
-:root{--marrom:#49351e;--dourado:#c69b45;--creme:#fffaf3;--rosa:#f5e6dc}
+:root{
+  --marrom:#49351e;
+  --dourado:#c69b45;
+  --creme:#fffaf3;
+  --rosa:#f5e6dc;
+}
 *{box-sizing:border-box}
-body{margin:0;padding:22px;background:var(--creme);color:var(--marrom);font-family:Arial,sans-serif}
+body{
+  margin:0;padding:18px;background:var(--creme);
+  color:var(--marrom);font-family:Arial,sans-serif
+}
 main{max-width:1050px;margin:auto}
 header{text-align:center;padding:16px 8px 24px}
 h1{margin:0 0 8px;font-family:Georgia,serif;font-size:clamp(28px,5vw,42px)}
 header p{margin:0;color:#80694c}
-.panel{background:white;border:1px solid #eadfce;border-radius:18px;padding:20px;margin:16px 0;box-shadow:0 5px 18px #49351e0b}
+.panel{
+  background:white;border:1px solid #eadfce;border-radius:18px;
+  padding:20px;margin:16px 0;box-shadow:0 5px 18px #49351e0b
+}
 h2{font-size:20px;margin:0 0 14px}
 label{display:block;font-weight:700;margin:12px 0 7px}
-select,input[type=email],input[type=file]{width:100%;padding:12px;border:1px solid #d9cbb7;border-radius:10px;background:#fff;color:var(--marrom)}
+select,input[type=email],input[type=file]{
+  width:100%;padding:12px;border:1px solid #d9cbb7;
+  border-radius:10px;background:#fff;color:var(--marrom)
+}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:12px}
-.model{border:2px solid #eadfce;border-radius:13px;padding:8px;cursor:pointer;background:#fff;text-align:center}
+.model{
+  border:2px solid #eadfce;border-radius:13px;padding:8px;
+  cursor:pointer;background:#fff;text-align:center;color:var(--marrom)
+}
 .model.selected{border-color:var(--dourado);background:#fffaf0}
-.sample{height:95px;border-radius:8px;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:5px;margin-bottom:7px;overflow:hidden;font-family:Georgia,serif}
-.sample span{font-size:11px}
+.sample{
+  height:115px;border-radius:8px;display:flex;align-items:center;
+  justify-content:center;flex-direction:column;gap:7px;
+  margin-bottom:7px;overflow:hidden;font-family:Georgia,serif;
+  border:3px double currentColor
+}
+.sample b{font-size:19px}
+.sample span{font-size:12px}
 .model strong{font-size:13px}
 .row{display:grid;grid-template-columns:1fr 1fr;gap:14px}
-button{border:0;border-radius:11px;padding:13px 18px;background:var(--marrom);color:white;font-weight:700;cursor:pointer}
+button{
+  border:0;border-radius:11px;padding:13px 18px;
+  background:var(--marrom);color:white;font-weight:700;cursor:pointer
+}
 button:disabled{opacity:.45;cursor:not-allowed}
 button.secondary{background:#eee4d6;color:var(--marrom)}
 button.gold{background:#a77b2d}
+button.selectedMethod{background:#a77b2d;color:white}
 .actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:15px}
-#previewWrap{text-align:center}
-canvas{max-width:100%;height:auto;border-radius:8px;box-shadow:0 5px 18px #0002;background:white}
+.actions button{flex:1}
 .hint,.status{font-size:13px;color:#80694c;line-height:1.5}
+.method-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.method{
+  background:#fffaf3;border:2px solid #eadfce;color:var(--marrom);
+  padding:18px 10px;border-radius:14px;text-align:center;
+  display:flex;flex-direction:column;align-items:center;gap:8px
+}
+.method .symbol{font-size:32px}
+.method strong{font-size:15px}
+.method small{font-weight:400;line-height:1.4}
+#cameraArea{display:none;text-align:center;margin-top:15px}
+#cameraVideo{
+  width:100%;max-width:520px;aspect-ratio:4/3;
+  object-fit:cover;background:#222;border-radius:14px
+}
+#countdown{
+  font-size:48px;font-weight:bold;color:#a77b2d;
+  min-height:58px;margin:8px
+}
+#photoProgress{font-weight:bold;margin:8px}
+#previewWrap{text-align:center}
+canvas{
+  max-width:100%;height:auto;border-radius:8px;
+  box-shadow:0 5px 18px #0002;background:white
+}
 #paymentBox{display:none;text-align:center}
-#qr{width:220px;height:220px;object-fit:contain;border:1px solid #eee;padding:8px}
-#pixCode{width:100%;min-height:85px;margin:10px 0;padding:10px;border:1px solid #ddd;border-radius:8px;resize:vertical}
+#qr{
+  width:220px;height:220px;object-fit:contain;
+  border:1px solid #eee;padding:8px
+}
+#pixCode{
+  width:100%;min-height:85px;margin:10px 0;padding:10px;
+  border:1px solid #ddd;border-radius:8px;resize:vertical
+}
 .success{color:#237343;font-weight:700}
 .error{color:#a32929;font-weight:700}
 footer{text-align:center;padding:25px;color:#927d61;font-size:12px}
-@media(max-width:600px){body{padding:12px}.panel{padding:15px}.row{grid-template-columns:1fr}}
+@media(max-width:600px){
+  body{padding:10px}.panel{padding:15px}
+  .row,.method-grid{grid-template-columns:1fr}
+}
 </style>
 </head>
+
 <body>
 <main>
+
 <header>
-<h1>Tampelli Atelier</h1>
-<p>Sua lembrança especial em formato de tirinha de fotos ✨</p>
+  <h1>Tampelli Atelier</h1>
+  <p>Sua lembrança especial em formato de tirinha de fotos ❤️</p>
 </header>
 
 <section class="panel">
-<h2>1. Escolha sua coleção e moldura</h2>
-<div class="row">
-<div><label for="collection">Coleção</label>
-<select id="collection"><option value="ano-novo">Ano Novo — dourado</option><option value="natal">Natal — clássico</option></select></div>
-<div><label for="photoCount">Quantidade de fotos</label>
-<select id="photoCount"><option value="3">3 fotos</option><option value="4">4 fotos</option></select></div>
-</div>
-<label>Escolha uma moldura</label>
-<div id="models" class="grid"></div>
-<label for="phrase">Frase da tirinha</label>
-<select id="phrase"></select>
+  <h2>1. Escolha sua coleção e moldura</h2>
+
+  <div class="row">
+    <div>
+      <label for="collection">Escolha a coleção</label>
+      <select id="collection">
+        <option value="natal">Natal 🎄</option>
+        <option value="ano-novo">Ano Novo 2027 ✨</option>
+      </select>
+    </div>
+
+    <div>
+      <label for="photoCount">Quantidade de fotos</label>
+      <select id="photoCount">
+        <option value="3">3 fotos</option>
+        <option value="4">4 fotos</option>
+      </select>
+    </div>
+  </div>
+
+  <label>Escolha sua moldura</label>
+  <div id="models" class="grid"></div>
+
+  <label for="phrase">Escolha uma frase</label>
+  <select id="phrase"></select>
 </section>
 
 <section class="panel">
-<h2>2. Envie suas fotos</h2>
-<label for="photos">Selecione <span id="requiredCount">3</span> fotos</label>
-<input id="photos" type="file" accept="image/*" multiple>
-<p class="hint">Escolha as fotos na ordem em que deseja que apareçam. As imagens são ajustadas para preencher cada espaço.</p>
+  <h2>2. Como deseja colocar suas fotos?</h2>
+
+  <div class="method-grid">
+    <button type="button" class="method" id="cameraMethod">
+      <span class="symbol">📸</span>
+      <strong>Tirar fotos na hora</strong>
+      <small>Use a câmera do celular ou computador.</small>
+    </button>
+
+    <button type="button" class="method" id="galleryMethod">
+      <span class="symbol">🖼️</span>
+      <strong>Escolher da galeria</strong>
+      <small>Envie fotos que já estão salvas no aparelho.</small>
+    </button>
+  </div>
+
+  <div id="galleryArea" style="display:none">
+    <label for="photos">Selecione <span id="requiredCount">3</span> fotos</label>
+    <input id="photos" type="file" accept="image/*" multiple>
+    <p class="hint">Escolha as fotos na ordem em que deseja que apareçam.</p>
+  </div>
+
+  <div id="cameraArea">
+    <video id="cameraVideo" autoplay playsinline muted></video>
+    <div id="countdown"></div>
+    <p id="photoProgress">Foto 1 de 3</p>
+
+    <div class="actions" style="justify-content:center">
+      <button type="button" id="captureBtn" class="gold">Tirar foto</button>
+      <button type="button" id="stopCameraBtn" class="secondary">Fechar câmera</button>
+    </div>
+
+    <p class="hint">Posicione-se e clique em tirar foto. A contagem regressiva será de 3 segundos.</p>
+  </div>
+
+  <p id="photoStatus" class="status" role="status"></p>
 </section>
 
 <section class="panel" id="previewWrap">
-<h2>3. Pré-visualize sua tirinha</h2>
-<p class="hint">A prévia aparece assim que você enviar todas as fotos.</p>
-<canvas id="strip" width="600" height="1800" aria-label="Prévia da tirinha de fotos"></canvas>
-<div class="actions" style="justify-content:center">
-<button id="previewBtn" class="secondary">Atualizar prévia</button>
-</div>
+  <h2>3. Pré-visualize sua tirinha</h2>
+  <p class="hint">Sua montagem aparecerá aqui depois que adicionar as fotos.</p>
+
+  <canvas id="strip" width="600" height="1800"
+    aria-label="Prévia da tirinha de fotos"></canvas>
+
+  <div class="actions" style="justify-content:center">
+    <button id="previewBtn" class="secondary">Atualizar prévia</button>
+  </div>
 </section>
 
 <section class="panel">
-<h2>4. Finalize seu pedido</h2>
-<p><strong>Valor: R$ 4,90 por tirinha</strong></p>
-<label for="email">Seu e-mail</label>
-<input id="email" type="email" placeholder="seuemail@exemplo.com" autocomplete="email">
-<p class="hint">Após a confirmação do Pix, o botão para baixar a tirinha em PNG será liberado.</p>
-<div class="actions">
-<button id="payBtn" class="gold">Gerar Pix de R$ 4,90</button>
-<button id="downloadBtn" disabled>Baixar tirinha em alta qualidade</button>
-</div>
-<p id="mainStatus" class="status" role="status"></p>
+  <h2>4. Finalize seu pedido</h2>
+
+  <p><strong>Valor: R$ 4,90 por tirinha</strong></p>
+
+  <label for="email">Seu e-mail</label>
+  <input id="email" type="email" placeholder="seuemail@exemplo.com" autocomplete="email">
+
+  <p class="hint">Após a confirmação do Pix, o botão para baixar sua tirinha em PNG será liberado.</p>
+
+  <div class="actions">
+    <button id="payBtn" class="gold">Gerar Pix de R$ 4,90</button>
+    <button id="downloadBtn" disabled>Baixar tirinha</button>
+  </div>
+
+  <p id="mainStatus" class="status" role="status"></p>
 </section>
 
 <section class="panel" id="paymentBox">
-<h2>Pagamento via Pix</h2>
-<p>Escaneie o QR Code pelo aplicativo do seu banco ou copie o código Pix.</p>
-<img id="qr" alt="QR Code Pix">
-<textarea id="pixCode" readonly aria-label="Código Pix copia e cola"></textarea>
-<div class="actions" style="justify-content:center">
-<button id="copyPix" class="secondary">Copiar código Pix</button>
-</div>
-<p id="paymentStatus" class="status" aria-live="polite">Aguardando confirmação do pagamento...</p>
+  <h2>Pagamento via Pix</h2>
+  <p>Escaneie o QR Code pelo aplicativo do seu banco ou copie o código Pix.</p>
+
+  <img id="qr" alt="QR Code Pix">
+  <textarea id="pixCode" readonly aria-label="Código Pix copia e cola"></textarea>
+
+  <div class="actions" style="justify-content:center">
+    <button id="copyPix" class="secondary">Copiar código Pix</button>
+  </div>
+
+  <p id="paymentStatus" class="status" aria-live="polite">
+    Aguardando confirmação do pagamento...
+  </p>
 </section>
-<footer>© Tampelli Atelier</footer>
+
+<footer>© Tampelli Atelier • Momentos especiais merecem ser lembrados.</footer>
 </main>
 
 <script>
@@ -108,136 +231,538 @@ const API_URL = "https://tampelli-cabine-fotos.onrender.com";
 const PRICE = 4.90;
 
 const collections = {
-  "ano-novo": {
-    names:["Dourado elegante","Brilho da virada","Champagne","Estrelas douradas","Réveillon clássico"],
-    colors:[["#fff8e8","#b68a35"],["#211b16","#e2bd62"],["#f7e5c7","#9b6b2b"],["#fffdf5","#c69b45"],["#392b1b","#f1d58b"]],
-    phrases:["Feliz Ano Novo!","Que venha um ano incrível!","Boas energias!","Um novo ciclo começa!","Gratidão por mais um ano!"]
-  },
   "natal": {
-    names:["Natal clássico","Noite de Natal","Vermelho & dourado","Natal delicado","Boas festas"],
-    colors:[["#f8eee3","#9c2525"],["#173d2d","#e5c77a"],["#fff6ed","#a52d2d"],["#f5e6dc","#477354"],["#183b2c","#f1d58b"]],
-    phrases:["Feliz Natal!","Boas festas!","Que o amor esteja presente!","Natal de paz e alegria!","Momentos especiais!"]
+    names:[
+      "Natal Encantado",
+      "Natal em Família",
+      "Magia do Natal",
+      "Noite Feliz"
+    ],
+    colors:[
+      ["#f8eee3","#9c2525"],
+      ["#173d2d","#e5c77a"],
+      ["#fff6ed","#a52d2d"],
+      ["#f5e6dc","#477354"]
+    ],
+    phrases:[
+      "Feliz Natal!",
+      "Natal em Família",
+      "Que o amor esteja presente!",
+      "Natal de paz e alegria!"
+    ],
+    title:"FELIZ NATAL"
+  },
+
+  "ano-novo": {
+    names:[
+      "Réveillon Dourado",
+      "Brilho e Esperança",
+      "Feliz Ano Novo",
+      "Um Novo Começo"
+    ],
+    colors:[
+      ["#fff8e8","#b68a35"],
+      ["#211b16","#e2bd62"],
+      ["#f7e5c7","#9b6b2b"],
+      ["#fffdf5","#c69b45"]
+    ],
+    phrases:[
+      "Feliz Ano Novo 2027!",
+      "Que venha um ano incrível!",
+      "Um novo ciclo começa!",
+      "Gratidão por mais um ano!"
+    ],
+    title:"FELIZ ANO NOVO 2027"
   }
 };
-let selectedModel=0, uploaded=[], paymentId=null, paid=false, pollTimer=null;
+
+let selectedModel=0;
+let uploaded=[];
+let paymentId=null;
+let paid=false;
+let pollTimer=null;
+let cameraStream=null;
+let countdownTimer=null;
+let countdownRunning=false;
+
 const $=id=>document.getElementById(id);
-const canvas=$("strip"), ctx=canvas.getContext("2d");
+const canvas=$("strip");
+const ctx=canvas.getContext("2d");
 
 function fillPhrases(){
   const list=collections[$("collection").value].phrases;
-  $("phrase").innerHTML=list.map((p,i)=>`<option value="${i}">${p}</option>`).join("");
+  $("phrase").innerHTML=list.map((p,i)=>
+    `<option value="${i}">${p}</option>`
+  ).join("");
 }
+
 function renderModels(){
   const c=collections[$("collection").value];
   $("models").innerHTML="";
+
   c.names.forEach((name,i)=>{
     const el=document.createElement("button");
-    el.type="button"; el.className="model"+(i===selectedModel?" selected":"");
-    el.innerHTML=`<div class="sample" style="background:${c.colors[i][0]};color:${c.colors[i][1]};border:3px double ${c.colors[i][1]}"><b>✦ ✧ ✦</b><span>${$("collection").value==="natal"?"Feliz Natal":"Feliz Ano Novo"}</span><b>✦ ✧ ✦</b></div><strong>${name}</strong>`;
-    el.addEventListener("click",()=>{selectedModel=i;renderModels();drawStrip();});
+    el.type="button";
+    el.className="model"+(i===selectedModel?" selected":"");
+
+    const colors=c.colors[i];
+
+    el.innerHTML=`
+      <div class="sample"
+        style="background:${colors[0]};color:${colors[1]};border-color:${colors[1]}">
+        <b>✦ ❄ ✦</b>
+        <span>${c.title}</span>
+        <b>✦ ✧ ✦</b>
+        <span>${name}</span>
+      </div>
+      <strong>${name}</strong>
+    `;
+
+    el.addEventListener("click",()=>{
+      selectedModel=i;
+      renderModels();
+      drawStrip();
+    });
+
     $("models").appendChild(el);
   });
 }
+
+function resetPhotos(){
+  uploaded=[];
+  $("photos").value="";
+  $("photoStatus").textContent="";
+  drawStrip();
+}
+
 function setCount(){
   const n=Number($("photoCount").value);
   $("requiredCount").textContent=n;
-  $("photos").value="";
-  uploaded=[];
-  drawStrip();
+  resetPhotos();
+  stopCamera();
+  $("photoProgress").textContent=`Foto 1 de ${n}`;
 }
+
+function setStatus(message,type=""){
+  $("mainStatus").textContent=message;
+  $("mainStatus").className="status "+type;
+}
+
+function setPhotoStatus(message,type=""){
+  $("photoStatus").textContent=message;
+  $("photoStatus").className="status "+type;
+}
+
 function loadFiles(files){
   const n=Number($("photoCount").value);
-  if(files.length!==n){$("mainStatus").textContent=`Selecione exatamente ${n} fotos.`;$("mainStatus").className="status error";return;}
-  uploaded=[];
-  Promise.all([...files].map(file=>new Promise((resolve,reject)=>{
-    const img=new Image(); const url=URL.createObjectURL(file);
-    img.onload=()=>resolve({img,url}); img.onerror=reject; img.src=url;
-  }))).then(items=>{uploaded=items;drawStrip();$("mainStatus").textContent="Fotos carregadas! Confira sua prévia."; $("mainStatus").className="status success";})
-  .catch(()=>{$("mainStatus").textContent="Não foi possível abrir uma das fotos.";});
-}
-function drawStrip(){
-  const n=Number($("photoCount").value), W=600, pad=34, gap=18, photoH=n===3?490:365;
-  const H=pad*2+n*photoH+(n-1)*gap+170;
-  canvas.width=W;canvas.height=H;
-  const c=collections[$("collection").value], colors=c.colors[selectedModel];
-  ctx.fillStyle=colors[0];ctx.fillRect(0,0,W,H);
-  ctx.strokeStyle=colors[1];ctx.lineWidth=12;ctx.strokeRect(12,12,W-24,H-24);
-  ctx.strokeStyle=colors[1];ctx.lineWidth=2;ctx.strokeRect(25,25,W-50,H-50);
-  ctx.textAlign="center";ctx.fillStyle=colors[1];
-  ctx.font="bold 42px Georgia";ctx.fillText($("collection").value==="natal"?"✦ FELIZ NATAL ✦":"✦ FELIZ ANO NOVO ✦",W/2,88);
-  for(let i=0;i<n;i++){
-    const x=pad,y=125+i*(photoH+gap),w=W-pad*2,h=photoH;
-    ctx.fillStyle="#ffffff";ctx.fillRect(x,y,w,h);
-    if(uploaded[i]){
-      const img=uploaded[i].img, scale=Math.max(w/img.width,h/img.height);
-      const sw=w/scale,sh=h/scale,sx=(img.width-sw)/2,sy=(img.height-sh)/2;
-      ctx.save();ctx.beginPath();ctx.rect(x,y,w,h);ctx.clip();ctx.drawImage(img,sx,sy,sw,sh,x,y,w,h);ctx.restore();
-    }else{
-      ctx.fillStyle="#e9dfd1";ctx.fillRect(x,y,w,h);ctx.fillStyle="#9a866c";ctx.font="28px Arial";ctx.fillText(`FOTO ${i+1}`,W/2,y+h/2);
-    }
-    ctx.strokeStyle=colors[1];ctx.lineWidth=5;ctx.strokeRect(x,y,w,h);
+
+  if(files.length!==n){
+    setPhotoStatus(`Selecione exatamente ${n} fotos.`,"error");
+    return;
   }
-  ctx.fillStyle=colors[1];ctx.font="italic 30px Georgia";
-  const phrase=collections[$("collection").value].phrases[Number($("phrase").value)||0];
-  ctx.fillText(phrase,W/2,H-92);
-  ctx.font="20px Georgia";ctx.fillText("Tampelli Atelier",W/2,H-52);
+
+  uploaded=[];
+
+  Promise.all([...files].map(file=>new Promise((resolve,reject)=>{
+    const img=new Image();
+    const url=URL.createObjectURL(file);
+
+    img.onload=()=>resolve({img,url});
+    img.onerror=()=>{
+      URL.revokeObjectURL(url);
+      reject(new Error("Falha ao abrir foto"));
+    };
+    img.src=url;
+  })))
+  .then(items=>{
+    uploaded=items;
+    drawStrip();
+    setPhotoStatus("Fotos carregadas! Confira sua prévia. ❤️","success");
+  })
+  .catch(()=>{
+    setPhotoStatus("Não foi possível abrir uma das fotos.","error");
+  });
 }
-async function createPix(){
-  if(uploaded.length!==Number($("photoCount").value)){setStatus("Envie todas as fotos antes de gerar o Pix.","error");return;}
-  const email=$("email").value.trim();
-  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){setStatus("Informe um e-mail válido.","error");$("email").focus();return;}
-  if(!API_URL.startsWith("https://")){setStatus("Configure a URL do backend no início do código antes de publicar.","error");return;}
-  $("payBtn").disabled=true;setStatus("Gerando seu Pix...");
+
+async function startCamera(){
+  if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){
+    setPhotoStatus("Seu navegador não permite abrir a câmera. Tente usar a galeria.","error");
+    return;
+  }
+
   try{
-    const response=await fetch(`${API_URL}/api/pix`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({email})});
+    stopCamera();
+
+    cameraStream=await navigator.mediaDevices.getUserMedia({
+      video:{facingMode:"user"},
+      audio:false
+    });
+
+    $("cameraVideo").srcObject=cameraStream;
+    $("cameraArea").style.display="block";
+    $("galleryArea").style.display="none";
+    $("cameraMethod").classList.add("selectedMethod");
+    $("galleryMethod").classList.remove("selectedMethod");
+
+    setPhotoStatus("Câmera aberta! Prepare seu sorriso. 😊");
+    updatePhotoProgress();
+  }catch(error){
+    let message="Não foi possível acessar a câmera.";
+
+    if(error.name==="NotAllowedError"){
+      message="Permita o acesso à câmera nas configurações do navegador.";
+    }else if(error.name==="NotFoundError"){
+      message="Não encontramos uma câmera neste aparelho.";
+    }
+
+    setPhotoStatus(message,"error");
+  }
+}
+
+function stopCamera(){
+  if(countdownTimer){
+    clearInterval(countdownTimer);
+    countdownTimer=null;
+  }
+
+  countdownRunning=false;
+
+  if(cameraStream){
+    cameraStream.getTracks().forEach(track=>track.stop());
+    cameraStream=null;
+  }
+
+  $("cameraVideo").srcObject=null;
+  $("countdown").textContent="";
+  $("cameraArea").style.display="none";
+  $("captureBtn").disabled=false;
+}
+
+function updatePhotoProgress(){
+  const n=Number($("photoCount").value);
+  $("photoProgress").textContent=`Foto ${uploaded.length+1} de ${n}`;
+}
+
+function capturePhoto(){
+  if(!cameraStream || countdownRunning)return;
+
+  const n=Number($("photoCount").value);
+
+  if(uploaded.length>=n){
+    setPhotoStatus("Você já tirou todas as fotos! ❤️","success");
+    return;
+  }
+
+  countdownRunning=true;
+  $("captureBtn").disabled=true;
+
+  let seconds=3;
+  $("countdown").textContent=seconds;
+
+  countdownTimer=setInterval(()=>{
+    seconds--;
+
+    if(seconds>0){
+      $("countdown").textContent=seconds;
+      return;
+    }
+
+    clearInterval(countdownTimer);
+    countdownTimer=null;
+    takeSnapshot();
+  },1000);
+}
+
+function takeSnapshot(){
+  const video=$("cameraVideo");
+
+  if(!video.videoWidth){
+    countdownRunning=false;
+    $("captureBtn").disabled=false;
+    setPhotoStatus("Aguarde a câmera carregar e tente novamente.","error");
+    return;
+  }
+
+  const shot=document.createElement("canvas");
+  shot.width=video.videoWidth;
+  shot.height=video.videoHeight;
+
+  const shotCtx=shot.getContext("2d");
+
+  // Mantém a imagem no mesmo sentido da câmera.
+  shotCtx.drawImage(video,0,0,shot.width,shot.height);
+
+  const img=new Image();
+
+  img.onload=()=>{
+    uploaded.push({img,url:null});
+    drawStrip();
+    updatePhotoProgress();
+
+    const n=Number($("photoCount").value);
+
+    if(uploaded.length>=n){
+      stopCamera();
+      setPhotoStatus("Todas as fotos foram capturadas! Confira sua tirinha. ❤️","success");
+    }else{
+      setPhotoStatus(`Foto ${uploaded.length} de ${n} registrada! Pode tirar a próxima.`);
+      $("captureBtn").disabled=false;
+    }
+
+    countdownRunning=false;
+  };
+
+  img.onerror=()=>{
+    countdownRunning=false;
+    $("captureBtn").disabled=false;
+    setPhotoStatus("Não foi possível salvar a foto. Tente novamente.","error");
+  };
+
+  img.src=shot.toDataURL("image/jpeg",0.92);
+}
+
+function drawStrip(){
+  const n=Number($("photoCount").value);
+  const W=600;
+  const pad=34;
+  const gap=18;
+  const photoH=n===3?490:365;
+  const H=pad*2+n*photoH+(n-1)*gap+170;
+
+  canvas.width=W;
+  canvas.height=H;
+
+  const c=collections[$("collection").value];
+  const colors=c.colors[selectedModel];
+
+  ctx.fillStyle=colors[0];
+  ctx.fillRect(0,0,W,H);
+
+  // Moldura externa
+  ctx.strokeStyle=colors[1];
+  ctx.lineWidth=12;
+  ctx.strokeRect(12,12,W-24,H-24);
+
+  ctx.lineWidth=2;
+  ctx.strokeRect(25,25,W-50,H-50);
+
+  // Enfeites superiores
+  ctx.textAlign="center";
+  ctx.fillStyle=colors[1];
+  ctx.font="bold 34px Georgia";
+  ctx.fillText("✦  ✧  ✦  ✧  ✦",W/2,61);
+
+  ctx.font="bold 36px Georgia";
+  ctx.fillText(c.title,W/2,105);
+
+  for(let i=0;i<n;i++){
+    const x=pad;
+    const y=145+i*(photoH+gap);
+    const w=W-pad*2;
+    const h=photoH;
+
+    ctx.fillStyle="#ffffff";
+    ctx.fillRect(x,y,w,h);
+
+    if(uploaded[i]){
+      const img=uploaded[i].img;
+      const scale=Math.max(w/img.width,h/img.height);
+      const sw=w/scale;
+      const sh=h/scale;
+      const sx=(img.width-sw)/2;
+      const sy=(img.height-sh)/2;
+
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(x,y,w,h);
+      ctx.clip();
+      ctx.drawImage(img,sx,sy,sw,sh,x,y,w,h);
+      ctx.restore();
+    }else{
+      ctx.fillStyle="#e9dfd1";
+      ctx.fillRect(x,y,w,h);
+      ctx.fillStyle="#9a866c";
+      ctx.font="28px Arial";
+      ctx.fillText(`FOTO ${i+1}`,W/2,y+h/2);
+    }
+
+    ctx.strokeStyle=colors[1];
+    ctx.lineWidth=5;
+    ctx.strokeRect(x,y,w,h);
+  }
+
+  ctx.fillStyle=colors[1];
+  ctx.font="italic 30px Georgia";
+
+  const phrase=collections[$("collection").value].phrases[
+    Number($("phrase").value)||0
+  ];
+
+  ctx.fillText(phrase,W/2,H-92);
+
+  ctx.font="20px Georgia";
+  ctx.fillText("Tampelli Atelier",W/2,H-52);
+
+  ctx.font="20px Georgia";
+  ctx.fillText("✦  ✧  ✦  ✧  ✦",W/2,H-22);
+}
+
+async function createPix(){
+  if(uploaded.length!==Number($("photoCount").value)){
+    setStatus("Adicione todas as fotos antes de gerar o Pix.","error");
+    return;
+  }
+
+  const email=$("email").value.trim();
+
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){
+    setStatus("Informe um e-mail válido.","error");
+    $("email").focus();
+    return;
+  }
+
+  if(!API_URL.startsWith("https://")){
+    setStatus("Configure a URL do backend antes de publicar.","error");
+    return;
+  }
+
+  $("payBtn").disabled=true;
+  setStatus("Gerando seu Pix...");
+
+  try{
+    const response=await fetch(`${API_URL}/api/pix`,{
+      method:"POST",
+      headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({email})
+    });
+
     const data=await response.json();
-    if(!response.ok)throw new Error(data.error||"Não foi possível gerar o Pix.");
+
+    if(!response.ok){
+      throw new Error(data.error||"Não foi possível gerar o Pix.");
+    }
+
     paymentId=String(data.paymentId);
+    paid=false;
+
     $("qr").src=`data:image/png;base64,${data.qrCodeBase64}`;
     $("pixCode").value=data.qrCode;
     $("paymentBox").style.display="block";
+    $("downloadBtn").disabled=true;
+
     $("paymentStatus").textContent="Aguardando confirmação do pagamento...";
+    $("paymentStatus").className="status";
+
     $("paymentBox").scrollIntoView({behavior:"smooth"});
+
     if(pollTimer)clearInterval(pollTimer);
+
     pollTimer=setInterval(checkPayment,4000);
     checkPayment();
-  }catch(err){setStatus(err.message,"error");}
-  finally{$("payBtn").disabled=false;}
+
+  }catch(err){
+    setStatus(err.message,"error");
+  }finally{
+    $("payBtn").disabled=false;
+  }
 }
+
 async function checkPayment(){
   if(!paymentId||paid)return;
+
   try{
-    const r=await fetch(`${API_URL}/api/pagamento/${encodeURIComponent(paymentId)}`);
+    const r=await fetch(
+      `${API_URL}/api/pagamento/${encodeURIComponent(paymentId)}`
+    );
+
     const d=await r.json();
-    if(!r.ok)throw new Error(d.error||"Erro ao consultar pagamento.");
+
+    if(!r.ok){
+      throw new Error(d.error||"Erro ao consultar pagamento.");
+    }
+
     if(d.approved){
-      paid=true;clearInterval(pollTimer);
+      paid=true;
+      clearInterval(pollTimer);
+
       $("downloadBtn").disabled=false;
       $("paymentStatus").textContent="Pagamento aprovado! Seu download está liberado. ❤️";
       $("paymentStatus").className="status success";
+
       setStatus("Pagamento confirmado! Agora você pode baixar sua tirinha.","success");
     }else{
       $("paymentStatus").textContent="Ainda aguardando a confirmação do Pix...";
     }
-  }catch(e){$("paymentStatus").textContent="Não foi possível consultar agora. Vamos tentar novamente.";}
+
+  }catch(e){
+    $("paymentStatus").textContent="Não foi possível consultar agora. Vamos tentar novamente.";
+  }
 }
-function setStatus(message,type=""){ $("mainStatus").textContent=message;$("mainStatus").className="status "+type; }
+
 function downloadStrip(){
   if(!paid)return;
+
   const link=document.createElement("a");
   link.download="tirinha-tampelli-atelier.png";
   link.href=canvas.toDataURL("image/png");
   link.click();
 }
-$("collection").addEventListener("change",()=>{selectedModel=0;fillPhrases();renderModels();drawStrip();});
+
+// Eventos da página
+
+$("collection").addEventListener("change",()=>{
+  selectedModel=0;
+  fillPhrases();
+  renderModels();
+  drawStrip();
+});
+
 $("photoCount").addEventListener("change",setCount);
-$("photos").addEventListener("change",e=>loadFiles(e.target.files));
+
+$("photos").addEventListener("change",e=>{
+  loadFiles(e.target.files);
+});
+
 $("phrase").addEventListener("change",drawStrip);
+
 $("previewBtn").addEventListener("click",drawStrip);
+
 $("payBtn").addEventListener("click",createPix);
+
 $("downloadBtn").addEventListener("click",downloadStrip);
-$("copyPix").addEventListener("click",async()=>{try{await navigator.clipboard.writeText($("pixCode").value);$("paymentStatus").textContent="Código Pix copiado!";}catch(e){$("pixCode").select();document.execCommand("copy");$("paymentStatus").textContent="Código Pix copiado!";}});
-fillPhrases();renderModels();drawStrip();
+
+$("cameraMethod").addEventListener("click",startCamera);
+
+$("galleryMethod").addEventListener("click",()=>{
+  stopCamera();
+  $("galleryArea").style.display="block";
+  $("cameraMethod").classList.remove("selectedMethod");
+  $("galleryMethod").classList.add("selectedMethod");
+  $("photos").click();
+});
+
+$("captureBtn").addEventListener("click",capturePhoto);
+
+$("stopCameraBtn").addEventListener("click",()=>{
+  stopCamera();
+  setPhotoStatus("Câmera fechada.");
+});
+
+$("copyPix").addEventListener("click",async()=>{
+  try{
+    await navigator.clipboard.writeText($("pixCode").value);
+    $("paymentStatus").textContent="Código Pix copiado!";
+  }catch(e){
+    $("pixCode").select();
+    document.execCommand("copy");
+    $("paymentStatus").textContent="Código Pix copiado!";
+  }
+});
+
+// Inicialização
+fillPhrases();
+renderModels();
+drawStrip();
 </script>
 </body>
 </html>
