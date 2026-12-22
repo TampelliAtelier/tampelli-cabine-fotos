@@ -28,7 +28,7 @@ header p{margin:0;color:#80694c}
 }
 h2{font-size:20px;margin:0 0 14px}
 label{display:block;font-weight:700;margin:12px 0 7px}
-select,input[type=email],input[type=file]{
+select,input[type=email],input[type=text],input[type=file]{
   width:100%;padding:12px;border:1px solid #d9cbb7;
   border-radius:10px;background:#fff;color:var(--marrom)
 }
@@ -131,6 +131,9 @@ footer{text-align:center;padding:25px;color:#927d61;font-size:12px}
     </div>
   </div>
 
+  <label for="familyName">Nome da família (opcional)</label>
+  <input id="familyName" type="text" maxlength="32" placeholder="Ex.: Família Tampelli">
+
   <label>Escolha sua moldura</label>
   <div id="models" class="grid"></div>
 
@@ -232,47 +235,18 @@ const PRICE = 4.90;
 
 const collections = {
   "natal": {
-    names:[
-      "Natal Encantado",
-      "Natal em Família",
-      "Magia do Natal",
-      "Noite Feliz"
-    ],
-    colors:[
-      ["#f8eee3","#9c2525"],
-      ["#173d2d","#e5c77a"],
-      ["#fff6ed","#a52d2d"],
-      ["#f5e6dc","#477354"]
-    ],
-    phrases:[
-      "Feliz Natal!",
-      "Natal em Família",
-      "Que o amor esteja presente!",
-      "Natal de paz e alegria!"
-    ],
-    title:"FELIZ NATAL"
+    names:["Natal em Família","Nosso Natal","Magia de Natal","Natal Encantado"],
+    colors:[["#fbf3e8","#9d292d"],["#173d30","#e4c77d"],["#fff8ed","#a72e32"],["#e9f0e4","#315b43"]],
+    phrases:["Feliz Natal!","Nosso Natal, nossa história","Que o amor esteja presente!","Natal de paz e alegria!"],
+    title:"FELIZ NATAL",
+    themes:["family","classic","magic","forest"]
   },
-
   "ano-novo": {
-    names:[
-      "Réveillon Dourado",
-      "Brilho e Esperança",
-      "Feliz Ano Novo",
-      "Um Novo Começo"
-    ],
-    colors:[
-      ["#fff8e8","#b68a35"],
-      ["#211b16","#e2bd62"],
-      ["#f7e5c7","#9b6b2b"],
-      ["#fffdf5","#c69b45"]
-    ],
-    phrases:[
-      "Feliz Ano Novo 2027!",
-      "Que venha um ano incrível!",
-      "Um novo ciclo começa!",
-      "Gratidão por mais um ano!"
-    ],
-    title:"FELIZ ANO NOVO 2027"
+    names:["Réveillon Dourado","Novo Ciclo","Ano de Conquistas","Celebre 2027"],
+    colors:[["#211b17","#e8c779"],["#f7e8e8","#a85d70"],["#f8f0df","#a77b32"],["#182a36","#e9d59a"]],
+    phrases:["Feliz Ano Novo 2027!","Que venha um ano incrível!","Um novo ciclo começa!","Gratidão por mais um ano!"],
+    title:"FELIZ ANO NOVO 2027",
+    themes:["gold","rose","champagne","midnight"]
   }
 };
 
@@ -522,89 +496,113 @@ function takeSnapshot(){
 }
 
 function drawStrip(){
-  const n=Number($("photoCount").value);
-  const W=600;
-  const pad=34;
-  const gap=18;
-  const photoH=n===3?490:365;
-  const H=pad*2+n*photoH+(n-1)*gap+170;
+  const n=Number($("photoCount").value), W=600, pad=34, gap=18;
+  const photoH=n===3?490:365, H=pad*2+n*photoH+(n-1)*gap+205;
+  canvas.width=W; canvas.height=H;
+  const c=collections[$("collection").value], theme=c.themes[selectedModel]||c.themes[0];
+  const [bg,ink]=c.colors[selectedModel], family=$("familyName").value.trim();
+  const phrase=c.phrases[Number($("phrase").value)||0];
 
-  canvas.width=W;
-  canvas.height=H;
+  const roundRect=(x,y,w,h,r)=>{
+    ctx.beginPath(); ctx.roundRect(x,y,w,h,r);
+  };
+  const text=(value,y,size=30,style="bold",color=ink)=>{
+    ctx.fillStyle=color; ctx.textAlign="center";
+    ctx.font=`${style} ${size}px Georgia, serif`; ctx.fillText(value,W/2,y);
+  };
+  const line=(x1,y1,x2,y2,width=2,color=ink)=>{
+    ctx.strokeStyle=color; ctx.lineWidth=width; ctx.beginPath();
+    ctx.moveTo(x1,y1); ctx.lineTo(x2,y2); ctx.stroke();
+  };
+  const star=(x,y,r,color=ink)=>{
+    ctx.save(); ctx.translate(x,y); ctx.fillStyle=color; ctx.beginPath();
+    for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,rr=i%2===0?r:r*.42;
+      const px=Math.cos(a)*rr,py=Math.sin(a)*rr;i?ctx.lineTo(px,py):ctx.moveTo(px,py);}
+    ctx.closePath();ctx.fill();ctx.restore();
+  };
+  const leaf=(x,y,flip=1)=>{
+    ctx.save();ctx.translate(x,y);ctx.scale(flip,1);ctx.strokeStyle=ink;ctx.lineWidth=3;
+    ctx.beginPath();ctx.moveTo(0,0);ctx.quadraticCurveTo(28,-22,48,-2);
+    ctx.quadraticCurveTo(24,17,0,0);ctx.stroke();ctx.beginPath();
+    ctx.moveTo(4,-1);ctx.lineTo(41,-3);ctx.stroke();ctx.restore();
+  };
 
-  const c=collections[$("collection").value];
-  const colors=c.colors[selectedModel];
-
-  ctx.fillStyle=colors[0];
-  ctx.fillRect(0,0,W,H);
-
-  // Moldura externa
-  ctx.strokeStyle=colors[1];
-  ctx.lineWidth=12;
-  ctx.strokeRect(12,12,W-24,H-24);
-
-  ctx.lineWidth=2;
-  ctx.strokeRect(25,25,W-50,H-50);
-
-  // Enfeites superiores
-  ctx.textAlign="center";
-  ctx.fillStyle=colors[1];
-  ctx.font="bold 34px Georgia";
-  ctx.fillText("✦  ✧  ✦  ✧  ✦",W/2,61);
-
-  ctx.font="bold 36px Georgia";
-  ctx.fillText(c.title,W/2,105);
-
-  for(let i=0;i<n;i++){
-    const x=pad;
-    const y=145+i*(photoH+gap);
-    const w=W-pad*2;
-    const h=photoH;
-
-    ctx.fillStyle="#ffffff";
-    ctx.fillRect(x,y,w,h);
-
-    if(uploaded[i]){
-      const img=uploaded[i].img;
-      const scale=Math.max(w/img.width,h/img.height);
-      const sw=w/scale;
-      const sh=h/scale;
-      const sx=(img.width-sw)/2;
-      const sy=(img.height-sh)/2;
-
-      ctx.save();
-      ctx.beginPath();
-      ctx.rect(x,y,w,h);
-      ctx.clip();
-      ctx.drawImage(img,sx,sy,sw,sh,x,y,w,h);
-      ctx.restore();
-    }else{
-      ctx.fillStyle="#e9dfd1";
-      ctx.fillRect(x,y,w,h);
-      ctx.fillStyle="#9a866c";
-      ctx.font="28px Arial";
-      ctx.fillText(`FOTO ${i+1}`,W/2,y+h/2);
-    }
-
-    ctx.strokeStyle=colors[1];
-    ctx.lineWidth=5;
-    ctx.strokeRect(x,y,w,h);
+  ctx.fillStyle=bg;ctx.fillRect(0,0,W,H);
+  if(theme==="family"){
+    ctx.strokeStyle=ink;ctx.lineWidth=10;ctx.strokeRect(12,12,W-24,H-24);
+    ctx.lineWidth=2;ctx.strokeRect(25,25,W-50,H-50);
+    leaf(35,85);leaf(W-82,85,-1);leaf(35,H-65);leaf(W-82,H-65,-1);
+    text("✦  ✦  ✦",66,25);text("NATAL EM FAMÍLIA",112,35);
+    text("momentos que ficam para sempre",140,17,"italic");
+  }else if(theme==="classic"){
+    ctx.fillStyle=ink;ctx.fillRect(0,0,W,122);ctx.fillStyle=bg;ctx.fillRect(18,18,W-36,H-36);
+    ctx.strokeStyle=ink;ctx.lineWidth=5;ctx.strokeRect(28,132,W-56,H-150);
+    text("NOSSO NATAL",75,38,"bold",bg);text("feito de amor e boas lembranças",108,16,"italic",bg);
+    for(let x=55;x<W-35;x+=45)star(x,153,5);
+  }else if(theme==="magic"){
+    ctx.fillStyle=ink;ctx.fillRect(0,0,W,150);
+    for(let i=0;i<24;i++)star(35+(i*71)%530,18+(i*37)%115,3+(i%3)*2,bg);
+    text("✧ MAGIA DE NATAL ✧",91,36,"bold",bg);text("uma lembrança especial",124,18,"italic",bg);
+    ctx.strokeStyle=ink;ctx.lineWidth=7;ctx.strokeRect(17,160,W-34,H-177);
+  }else if(theme==="forest"){
+    ctx.strokeStyle=ink;ctx.lineWidth=14;ctx.strokeRect(8,8,W-16,H-16);
+    ctx.strokeStyle=bg;ctx.lineWidth=3;ctx.strokeRect(24,24,W-48,H-48);
+    leaf(30,95);leaf(W-78,95,-1);text("NATAL ENCANTADO",83,34);
+    text("que a alegria floresça",116,18,"italic");
+    for(let i=0;i<5;i++)star(75+i*112,145,5);
+  }else if(theme==="gold"){
+    ctx.fillStyle=ink;ctx.fillRect(0,0,W,150);ctx.strokeStyle=bg;ctx.lineWidth=3;
+    ctx.strokeRect(18,18,W-36,H-36);
+    for(let i=0;i<38;i++)star(24+(i*83)%552,12+(i*47)%128,2+(i%3),bg);
+    text("RÉVEILLON",76,28,"bold",bg);text("DOURADO",119,46,"bold",bg);
+    text("uma noite para celebrar",139,16,"italic",bg);
+  }else if(theme==="rose"){
+    ctx.strokeStyle=ink;ctx.lineWidth=5;ctx.strokeRect(15,15,W-30,H-30);
+    ctx.lineWidth=1;ctx.strokeRect(26,26,W-52,H-52);
+    ctx.fillStyle=ink;ctx.beginPath();ctx.arc(W/2,83,58,0,Math.PI*2);ctx.fill();
+    text("NOVO",75,25,"bold",bg);text("CICLO",105,25,"bold",bg);
+    text("que floresçam novos sonhos",157,18,"italic");
+  }else if(theme==="champagne"){
+    ctx.fillStyle=ink;ctx.fillRect(0,0,W,9);ctx.fillRect(0,H-9,W,9);
+    ctx.strokeStyle=ink;ctx.lineWidth=3;ctx.strokeRect(22,22,W-44,H-44);
+    for(let i=0;i<9;i++){const x=55+i*62;line(x,35,x,58);ctx.beginPath();
+      ctx.arc(x,67,9,0,Math.PI*2);ctx.strokeStyle=ink;ctx.stroke();}
+    text("ANO DE CONQUISTAS",119,34);text("2027",153,25,"italic");
+  }else{
+    ctx.fillStyle=ink;ctx.fillRect(0,0,W,160);ctx.strokeStyle=bg;ctx.lineWidth=2;
+    ctx.strokeRect(18,18,W-36,H-36);
+    for(let i=0;i<30;i++)star(25+(i*97)%550,12+(i*41)%140,2+(i%3),bg);
+    text("CELEBRE",83,30,"bold",bg);text("2027",132,54,"bold",bg);
   }
 
-  ctx.fillStyle=colors[1];
-  ctx.font="italic 30px Georgia";
-
-  const phrase=collections[$("collection").value].phrases[
-    Number($("phrase").value)||0
-  ];
-
-  ctx.fillText(phrase,W/2,H-92);
-
-  ctx.font="20px Georgia";
-  ctx.fillText("Tampelli Atelier",W/2,H-52);
-
-  ctx.font="20px Georgia";
-  ctx.fillText("✦  ✧  ✦  ✧  ✦",W/2,H-22);
+  const photoTop=theme==="family"?160:(theme==="classic"?175:(theme==="magic"?175:
+    (theme==="forest"?170:(theme==="rose"?190:(theme==="champagne"?180:175)))));
+  for(let i=0;i<n;i++){
+    const x=pad,y=photoTop+i*(photoH+gap),w=W-pad*2,h=photoH;
+    ctx.save();
+    if(theme==="rose"||theme==="champagne"){roundRect(x-5,y-5,w+10,h+10,18);ctx.fillStyle=ink;ctx.fill();
+      roundRect(x,y,w,h,12);ctx.clip();}
+    else{ctx.fillStyle="#fff";ctx.fillRect(x-5,y-5,w+10,h+10);ctx.beginPath();ctx.rect(x,y,w,h);ctx.clip();}
+    if(uploaded[i]){
+      const img=uploaded[i].img,scale=Math.max(w/img.width,h/img.height);
+      const sw=w/scale,sh=h/scale,sx=(img.width-sw)/2,sy=(img.height-sh)/2;
+      ctx.drawImage(img,sx,sy,sw,sh,x,y,w,h);
+    }else{
+      ctx.fillStyle="#e9dfd1";ctx.fillRect(x,y,w,h);ctx.fillStyle="#9a866c";
+      ctx.textAlign="center";ctx.font="bold 28px Arial";ctx.fillText(`FOTO ${i+1}`,W/2,y+h/2);
+    }
+    ctx.restore();ctx.strokeStyle=ink;ctx.lineWidth=theme==="classic"?3:5;
+    if(theme==="rose"||theme==="champagne"){roundRect(x,y,w,h,12);ctx.stroke();}
+    else ctx.strokeRect(x,y,w,h);
+  }
+  const footerY=H-105;
+  if(theme==="magic"||theme==="gold"||theme==="midnight"){
+    for(let i=0;i<7;i++)star(90+i*70,footerY-20,5);
+  }else if(theme==="forest"||theme==="family"){leaf(75,footerY-22);leaf(W-123,footerY-22,-1);}
+  else line(85,footerY-28,W-85,footerY-28,2,ink);
+  text(phrase,footerY+12,27,"italic");
+  if(family)text(family,footerY+48,21);
+  text("TAMPELLI ATELIER",H-35,17);
 }
 
 async function createPix(){
@@ -724,6 +722,7 @@ $("photos").addEventListener("change",e=>{
 });
 
 $("phrase").addEventListener("change",drawStrip);
+$("familyName").addEventListener("input",drawStrip);
 
 $("previewBtn").addEventListener("click",drawStrip);
 
