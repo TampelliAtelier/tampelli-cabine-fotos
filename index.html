@@ -1,0 +1,105 @@
+
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tampelli Atelier | Cabine de Fotos</title>
+<style>
+body {
+  margin: 0;
+  padding: 25px;
+  background: #fffaf3;
+  color: #49351e;
+  font-family: Arial, sans-serif;
+  text-align: center;
+}
+h1 { color: #b58a38; }
+main {
+  max-width: 500px;
+  margin: auto;
+  background: white;
+  padding: 25px;
+  border-radius: 18px;
+}
+button, select {
+  padding: 13px;
+  margin: 8px;
+  border-radius: 9px;
+  border: 1px solid #c5a15b;
+}
+button {
+  background: #b58a38;
+  color: white;
+  cursor: pointer;
+}
+#preview {
+  margin: 20px auto;
+  width: 220px;
+  padding: 12px;
+  background: #d8b66b;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+#preview img {
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: cover;
+}
+</style>
+</head>
+<body>
+<main>
+<h1>TAMPELLI ATELIER</h1>
+<h2>Cabine de Fotos 📸</h2>
+<p>Suas lembranças em lindas tirinhas!</p>
+
+<select id="quantidade" onchange="atualizar()">
+<option value="3">3 fotos</option>
+<option value="4">4 fotos</option>
+</select>
+
+<br>
+<input type="file" id="fotos" accept="image/*" multiple>
+
+<div id="preview"></div>
+
+<p>Escolha sua coleção:</p>
+<select id="colecao">
+<option>Natal</option>
+<option>Ano Novo</option>
+</select>
+
+<p>Valor: R$ 4,90</p>
+<p>Envie suas fotos e prepare sua tirinha!</p>
+<button onclick="baixar()">Baixar prévia</button>
+</main>
+
+<script>
+const fotos = document.getElementById('fotos');
+const preview = document.getElementById('preview');
+
+function atualizar() {
+  preview.innerHTML = '';
+  const arquivos = [...fotos.files].slice(
+    0, Number(document.getElementById('quantidade').value)
+  );
+  arquivos.forEach(arquivo => {
+    const img = document.createElement('img');
+    img.src = URL.createObjectURL(arquivo);
+    preview.appendChild(img);
+  });
+}
+fotos.addEventListener('change', atualizar);
+
+function baixar() {
+  if (!fotos.files.length) {
+    alert('Escolha suas fotos primeiro!');
+    return;
+  }
+  alert('Esta é uma prévia. O pagamento e o download final serão ativados na próxima etapa.');
+}
+</script>
+</body>
+</html>
