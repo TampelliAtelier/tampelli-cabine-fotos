@@ -7,6 +7,8 @@
 <title>Tampelli Atelier | Cabine de Fotos</title>
 
 <style>
+* { box-sizing: border-box; }
+
 body {
   margin: 0;
   padding: 20px;
@@ -17,7 +19,7 @@ body {
 }
 
 main {
-  max-width: 500px;
+  max-width: 520px;
   margin: auto;
   background: white;
   padding: 22px;
@@ -25,11 +27,11 @@ main {
   box-shadow: 0 3px 15px #0001;
 }
 
-h1 { color: #b58a38; }
+h1 { color: #b58a38; letter-spacing: 2px; }
 
 select, input, button {
-  padding: 13px;
-  margin: 8px;
+  padding: 12px;
+  margin: 7px;
   border-radius: 9px;
   border: 1px solid #c5a15b;
   max-width: 100%;
@@ -47,9 +49,25 @@ button:disabled {
   cursor: not-allowed;
 }
 
+#modelos {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 5px;
+}
+
+.modelo {
+  padding: 10px 3px;
+  font-size: 12px;
+  margin: 0;
+}
+
+.modelo.ativo {
+  background: #49351e;
+}
+
 #preview {
   margin: 20px auto;
-  width: 220px;
+  width: 230px;
   padding: 12px;
   background: #d8b66b;
   display: flex;
@@ -63,6 +81,19 @@ button:disabled {
   object-fit: cover;
 }
 
+.foto-item {
+  position: relative;
+}
+
+.remover {
+  position: absolute;
+  top: 3px;
+  right: 3px;
+  margin: 0;
+  padding: 5px 9px;
+  background: #a51f2d;
+}
+
 #mensagem {
   padding: 12px;
   font-size: 14px;
@@ -70,6 +101,13 @@ button:disabled {
 }
 
 .escondido { display: none; }
+
+#comprar {
+  width: 90%;
+  padding: 16px;
+  font-size: 16px;
+}
+
 </style>
 </head>
 
@@ -80,36 +118,57 @@ button:disabled {
 <h2>Cabine de Fotos 📸</h2>
 <p>Suas lembranças em lindas tirinhas!</p>
 
-<p>Escolha sua tirinha:</p>
+<hr>
+
+<p><strong>1. Escolha sua tirinha</strong></p>
 
 <select id="quantidade">
   <option value="3">3 fotos</option>
   <option value="4">4 fotos</option>
 </select>
 
-<p>Escolha sua coleção:</p>
+<p><strong>2. Escolha sua coleção</strong></p>
 
 <select id="colecao">
   <option value="Natal">Natal 🎄</option>
   <option value="Ano Novo">Ano Novo ✨</option>
 </select>
 
-<p>Envie suas fotos:</p>
+<p><strong>3. Escolha sua moldura</strong></p>
 
-<input type="file" id="fotos"
-accept="image/*" multiple>
+<div id="modelos"></div>
+
+<p><strong>4. Envie suas fotos</strong></p>
+
+<input
+  type="file"
+  id="fotos"
+  accept="image/*"
+  multiple
+>
+
+<p id="contador">0 fotos selecionadas</p>
 
 <div id="preview"></div>
 
-<p><strong>Valor: R$ 4,90</strong></p>
+<button type="button" id="limpar">
+  Limpar fotos
+</button>
 
-<button id="comprar" onclick="comprar()">
-Comprar por R$ 4,90
+<p><strong>5. Escolha sua frase</strong></p>
+
+<select id="frase"></select>
+
+<p><strong>Valor por tirinha: R$ 4,90</strong></p>
+
+<button id="comprar" type="button" onclick="comprar()">
+  Comprar por R$ 4,90
 </button>
 
 <div id="area-verificacao" class="escondido">
-  <p>Já voltou do Mercado Pago?</p>
-  <button onclick="verificarPagamento()">
+  <hr>
+  <p><strong>Voltou do Mercado Pago?</strong></p>
+  <button type="button" onclick="verificarPagamento()">
     Verificar pagamento e baixar
   </button>
 </div>
@@ -126,37 +185,179 @@ const preview = document.getElementById("preview");
 const mensagem = document.getElementById("mensagem");
 const quantidade = document.getElementById("quantidade");
 const colecao = document.getElementById("colecao");
+const frase = document.getElementById("frase");
+const contador = document.getElementById("contador");
 
 let arquivosSelecionados = [];
+let modelo = 0;
+
+const molduras = {
+  Natal: [
+    ["#a51f2d", "#f8e5c5"],
+    ["#174b35", "#f6e6bc"],
+    ["#8d2634", "#e7c77d"],
+    ["#174b35", "#d7b56d"],
+    ["#7d2531", "#ffffff"]
+  ],
+  "Ano Novo": [
+    ["#b58a36", "#fff0c5"],
+    ["#8e6727", "#ffffff"],
+    ["#d5ad57", "#6d4c1d"],
+    ["#b58a36", "#f8e4a9"],
+    ["#73501f", "#f7dca0"]
+  ]
+};
+
+const frases = {
+  Natal: [
+    "Nossa magia de Natal",
+    "Natal é amor em família",
+    "O melhor presente é estar junto",
+    "Que nunca falte amor!",
+    "Momentos que aquecem o coração"
+  ],
+  "Ano Novo": [
+    "Que venha um ano de sonhos!",
+    "Brilhe, sorria e celebre!",
+    "Um novo ano, novas histórias",
+    "Que seja leve, lindo e feliz!",
+    "Meu melhor começo!"
+  ]
+};
 
 function avisar(texto) {
   mensagem.textContent = texto;
 }
 
-function atualizar() {
+function montarModelos() {
+  const area = document.getElementById("modelos");
+  area.innerHTML = "";
+
+  for (let i = 0; i < 5; i++) {
+    const botao = document.createElement("button");
+
+    botao.type = "button";
+    botao.className =
+      "modelo" + (modelo === i ? " ativo" : "");
+
+    botao.textContent = "Modelo " + (i + 1);
+
+    botao.onclick = () => {
+      modelo = i;
+      montarModelos();
+      atualizarPreview();
+    };
+
+    area.appendChild(botao);
+  }
+}
+
+function montarFrases() {
+  frase.innerHTML = "";
+
+  const semFrase = document.createElement("option");
+  semFrase.value = "";
+  semFrase.textContent = "Sem frase";
+
+  frase.appendChild(semFrase);
+
+  frases[colecao.value].forEach(texto => {
+    const opcao = document.createElement("option");
+    opcao.value = texto;
+    opcao.textContent = texto;
+    frase.appendChild(opcao);
+  });
+}
+
+function atualizarPreview() {
   preview.innerHTML = "";
 
-  arquivosSelecionados = [
-    ...fotos.files
-  ].slice(0, Number(quantidade.value));
+  arquivosSelecionados.forEach((arquivo, indice) => {
+    const item = document.createElement("div");
+    item.className = "foto-item";
 
-  arquivosSelecionados.forEach(arquivo => {
     const img = document.createElement("img");
     img.src = URL.createObjectURL(arquivo);
-    preview.appendChild(img);
+    img.onload = () => URL.revokeObjectURL(img.src);
+
+    const remover = document.createElement("button");
+    remover.type = "button";
+    remover.className = "remover";
+    remover.textContent = "X";
+    remover.title = "Remover foto";
+
+    remover.onclick = () => {
+      arquivosSelecionados.splice(indice, 1);
+      atualizarPreview();
+    };
+
+    item.appendChild(img);
+    item.appendChild(remover);
+    preview.appendChild(item);
   });
 
-  if (fotos.files.length > Number(quantidade.value)) {
-    avisar("Usaremos as primeiras " + quantidade.value + " fotos.");
+  const total = Number(quantidade.value);
+
+  contador.textContent =
+    arquivosSelecionados.length + " de " + total + " fotos selecionadas";
+}
+
+function atualizar() {
+  const limite = Number(quantidade.value);
+  const novasFotos = Array.from(fotos.files);
+
+  for (const arquivo of novasFotos) {
+    if (!arquivo.type.startsWith("image/")) continue;
+
+    const repetida = arquivosSelecionados.some(f =>
+      f.name === arquivo.name &&
+      f.size === arquivo.size &&
+      f.lastModified === arquivo.lastModified
+    );
+
+    if (!repetida && arquivosSelecionados.length < limite) {
+      arquivosSelecionados.push(arquivo);
+    }
+  }
+
+  fotos.value = "";
+  atualizarPreview();
+
+  if (arquivosSelecionados.length === limite) {
+    avisar("Todas as fotos foram selecionadas! ❤️");
   } else {
-    avisar("Fotos selecionadas: " + arquivosSelecionados.length);
+    avisar("Selecione mais " +
+      (limite - arquivosSelecionados.length) + " foto(s).");
   }
 }
 
 fotos.addEventListener("change", atualizar);
-quantidade.addEventListener("change", atualizar);
 
-// Armazenamento das fotos para recuperar após o pagamento
+quantidade.addEventListener("change", () => {
+  arquivosSelecionados =
+    arquivosSelecionados.slice(0, Number(quantidade.value));
+
+  atualizarPreview();
+  avisar("Quantidade atualizada.");
+});
+
+colecao.addEventListener("change", () => {
+  modelo = 0;
+  montarModelos();
+  montarFrases();
+});
+
+frase.addEventListener("change", atualizarPreview);
+
+document.getElementById("limpar").onclick = () => {
+  arquivosSelecionados = [];
+  fotos.value = "";
+  atualizarPreview();
+  avisar("Fotos removidas.");
+};
+
+// Banco de armazenamento das fotos
+
 function abrirBanco() {
   return new Promise((resolve, reject) => {
     const request = indexedDB.open("TampelliCabine", 1);
@@ -182,11 +383,20 @@ async function salvarPedido() {
       id: "atual",
       fotos: arquivosSelecionados,
       quantidade: quantidade.value,
-      colecao: colecao.value
+      colecao: colecao.value,
+      modelo: modelo,
+      frase: frase.value
     });
 
-    tx.oncomplete = resolve;
-    tx.onerror = () => reject(tx.error);
+    tx.oncomplete = () => {
+      db.close();
+      resolve();
+    };
+
+    tx.onerror = () => {
+      db.close();
+      reject(tx.error);
+    };
   });
 }
 
@@ -197,8 +407,15 @@ async function recuperarPedido() {
     const tx = db.transaction("pedidos", "readonly");
     const request = tx.objectStore("pedidos").get("atual");
 
-    request.onsuccess = () => resolve(request.result);
-    request.onerror = () => reject(request.error);
+    request.onsuccess = () => {
+      db.close();
+      resolve(request.result);
+    };
+
+    request.onerror = () => {
+      db.close();
+      reject(request.error);
+    };
   });
 }
 
@@ -207,14 +424,23 @@ async function apagarPedido() {
 
   return new Promise((resolve, reject) => {
     const tx = db.transaction("pedidos", "readwrite");
+
     tx.objectStore("pedidos").delete("atual");
 
-    tx.oncomplete = resolve;
-    tx.onerror = () => reject(tx.error);
+    tx.oncomplete = () => {
+      db.close();
+      resolve();
+    };
+
+    tx.onerror = () => {
+      db.close();
+      reject(tx.error);
+    };
   });
 }
 
-// Criar pagamento
+// Criar pagamento no Mercado Pago
+
 async function comprar() {
   const total = Number(quantidade.value);
 
@@ -261,7 +487,8 @@ async function comprar() {
   }
 }
 
-// Verificar confirmação do pagamento
+// Verificar pagamento
+
 async function verificarPagamento() {
   const orderId = localStorage.getItem("tampelli_pedido");
 
@@ -301,6 +528,9 @@ async function verificarPagamento() {
     localStorage.removeItem("tampelli_pedido");
     await apagarPedido();
 
+    document.getElementById("area-verificacao")
+      .classList.add("escondido");
+
     avisar("Pagamento confirmado! Sua tirinha foi baixada. ❤️");
 
   } catch (erro) {
@@ -308,39 +538,52 @@ async function verificarPagamento() {
   }
 }
 
-// Montar a tirinha final
+// Gerar tirinha em PNG
+
 async function gerarTirinha(pedido) {
   const canvas = document.createElement("canvas");
   const ctx = canvas.getContext("2d");
 
   const largura = 600;
   const margem = 30;
-  const fotoAltura = 480;
-  const espaco = 22;
   const topo = 190;
+  const rodape = 160;
+  const espaco = 22;
+  const fotoAltura = Math.floor(
+    (1500 - topo - rodape - espaco * (pedido.fotos.length - 1)) /
+    pedido.fotos.length
+  );
 
   canvas.width = largura;
   canvas.height =
-    topo + pedido.fotos.length * (fotoAltura + espaco) + 110;
+    topo + pedido.fotos.length * fotoAltura +
+    (pedido.fotos.length - 1) * espaco + rodape;
 
-  ctx.fillStyle = "#fffaf0";
+  const paleta = molduras[pedido.colecao][pedido.modelo || 0];
+  const fundo = paleta[0];
+  const destaque = paleta[1];
+
+  ctx.fillStyle = fundo;
   ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-  ctx.strokeStyle = "#c49a45";
-  ctx.lineWidth = 12;
-  ctx.strokeRect(10, 10, largura - 20, canvas.height - 20);
+  ctx.strokeStyle = destaque;
+  ctx.lineWidth = 10;
+  ctx.strokeRect(12, 12, largura - 24, canvas.height - 24);
+
+  ctx.lineWidth = 3;
+  ctx.strokeRect(28, 28, largura - 56, canvas.height - 56);
 
   ctx.textAlign = "center";
-  ctx.fillStyle = "#9b7029";
-  ctx.font = "bold 42px Georgia";
-  ctx.fillText("TAMPELLI ATELIER", 300, 75);
+  ctx.fillStyle = destaque;
+  ctx.font = "bold 39px Georgia";
+  ctx.fillText("TAMPELLI ATELIER", 300, 85);
 
   ctx.font = "28px Georgia";
   ctx.fillText(
     pedido.colecao === "Natal"
       ? "Feliz Natal!"
       : "Feliz Ano Novo!",
-    300, 125
+    300, 140
   );
 
   for (let i = 0; i < pedido.fotos.length; i++) {
@@ -369,12 +612,23 @@ async function gerarTirinha(pedido) {
     URL.revokeObjectURL(url);
   }
 
-  ctx.fillStyle = "#9b7029";
-  ctx.font = "24px Georgia";
+  ctx.fillStyle = destaque;
+
+  if (pedido.frase) {
+    ctx.font = "bold 25px Georgia";
+    ctx.fillText(
+      pedido.frase,
+      300,
+      canvas.height - 95,
+      510
+    );
+  }
+
+  ctx.font = "22px Georgia";
   ctx.fillText(
     "Uma lembrança especial ❤️",
     300,
-    canvas.height - 45
+    canvas.height - 48
   );
 
   const blob = await new Promise(resolve =>
@@ -390,13 +644,20 @@ async function gerarTirinha(pedido) {
 
   link.href = url;
   link.download = "Tampelli-Atelier-Tirinha.png";
+  document.body.appendChild(link);
   link.click();
+  link.remove();
 
-  setTimeout(() => URL.revokeObjectURL(url), 2000);
+  setTimeout(() => URL.revokeObjectURL(url), 3000);
 }
 
 // Recuperar pedido após voltar do Mercado Pago
+
 window.addEventListener("load", async () => {
+  montarModelos();
+  montarFrases();
+  atualizarPreview();
+
   if (localStorage.getItem("tampelli_pedido")) {
     document.getElementById("area-verificacao")
       .classList.remove("escondido");
@@ -407,23 +668,23 @@ window.addEventListener("load", async () => {
       if (pedido) {
         quantidade.value = pedido.quantidade;
         colecao.value = pedido.colecao;
+        modelo = pedido.modelo || 0;
+
+        montarModelos();
+        montarFrases();
+
+        frase.value = pedido.frase || "";
         arquivosSelecionados = pedido.fotos;
 
-        preview.innerHTML = "";
-
-        pedido.fotos.forEach(arquivo => {
-          const img = document.createElement("img");
-          img.src = URL.createObjectURL(arquivo);
-          preview.appendChild(img);
-        });
+        atualizarPreview();
       }
     } catch (erro) {
       avisar("Não foi possível recuperar as fotos.");
     }
   }
 });
+
 </script>
 
 </body>
 </html>
-
