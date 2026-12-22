@@ -1,0 +1,13 @@
+
+{
+  "name": "tampelli-cabine-fotos",
+  "version": "1.0.0",
+  "description": "Servidor da cabine de fotos Tampelli Atelier",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}
